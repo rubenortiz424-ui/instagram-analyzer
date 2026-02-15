@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Instagram Content Analyzer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0a;
+      color: #e0e0e0;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #fff;
+    }
+
+    .subtitle {
+      color: #888;
+      margin-bottom: 32px;
+      font-size: 15px;
+    }
+
+    .input-section {
+      background: #111;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .input-section label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #ccc;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 14px;
+      padding: 12px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus {
+      border-color: #E1306C;
+    }
+
+    textarea::placeholder {
+      color: #555;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      background: #E1306C;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:hover { background: #c62a5e; }
+    button:active { transform: scale(0.98); }
+    button:disabled {
+      background: #333;
+      color: #666;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .link-count {
+      font-size: 13px;
+      color: #666;
+    }
+
+    /* Progress */
+    .progress {
+      display: none;
+      background: #111;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .progress.active { display: block; }
+
+    .spinner {
+      display: inline-block;
+      width: 32px;
+      height: 32px;
+      border: 3px solid #333;
+      border-top-color: #E1306C;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-text {
+      color: #aaa;
+      font-size: 14px;
+    }
+
+    /* Results */
+    .results-container {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .result-card {
+      background: #111;
+      border: 1px solid #262626;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .result-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #262626;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .result-url {
+      font-size: 13px;
+      color: #E1306C;
+      text-decoration: none;
+      font-family: monospace;
+      word-break: break-all;
+    }
+
+    .result-url:hover { text-decoration: underline; }
+
+    .result-error {
+      padding: 16px 20px;
+      color: #ff6b6b;
+      font-size: 14px;
+    }
+
+    .result-body { padding: 20px; }
+
+    .content-items {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .content-item {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .item-badge {
+      flex-shrink: 0;
+      background: #262626;
+      color: #E1306C;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .item-info { flex: 1; }
+
+    .item-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .item-details {
+      font-size: 13px;
+      color: #999;
+      line-height: 1.5;
+    }
+
+    .confidence-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .confidence-high { background: #4caf50; }
+    .confidence-medium { background: #ff9800; }
+    .confidence-low { background: #f44336; }
+
+    /* Source toggle */
+    .sources-toggle {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid #262626;
+    }
+
+    .toggle-btn {
+      background: none;
+      color: #666;
+      font-size: 13px;
+      padding: 6px 12px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover { color: #aaa; border-color: #555; background: none; }
+
+    .sources-content {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .sources-content.open { display: block; }
+
+    .source-block {
+      margin-bottom: 12px;
+    }
+
+    .source-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .source-text {
+      font-size: 13px;
+      color: #888;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      background: #0d0d0d;
+      padding: 10px 12px;
+      border-radius: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .copy-all-btn {
+      background: #1a1a1a;
+      color: #aaa;
+      border: 1px solid #333;
+      font-size: 13px;
+      padding: 8px 16px;
+      margin-top: 12px;
+    }
+
+    .copy-all-btn:hover { background: #222; color: #fff; }
+
+    .warnings {
+      margin-bottom: 12px;
+    }
+
+    .warning-item {
+      background: #1a1500;
+      border: 1px solid #3d3500;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #cc9900;
+      margin-bottom: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #555;
+    }
+
+    .item-count {
+      font-size: 13px;
+      color: #666;
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Instagram Content Analyzer</h1>
+    <p class="subtitle">Paste Instagram links to extract and label all content recommendations</p>
+
+    <!-- Login banner -->
+    <div id="loginBanner" style="display:none; background:#111; border:1px solid #262626; border-radius:12px; padding:16px 20px; margin-bottom:16px; font-size:14px;">
+      <div id="loginStatus" style="display:flex; align-items:center; justify-content:space-between;">
+        <span style="color:#888;">Some posts require Instagram login to access.</span>
+        <button class="toggle-btn" onclick="document.getElementById('loginForm').style.display='flex'" style="background:none; color:#E1306C; border:1px solid #E1306C;">Log in</button>
+      </div>
+      <div id="loginLoggedIn" style="display:none; color:#4caf50; font-size:13px;"></div>
+      <div id="loginForm" style="display:none; gap:8px; margin-top:12px; align-items:center;">
+        <input id="igUser" type="text" placeholder="Instagram username" style="flex:1; background:#1a1a1a; border:1px solid #333; border-radius:6px; color:#e0e0e0; padding:8px 12px; font-size:13px; outline:none;">
+        <input id="igPass" type="password" placeholder="Password" style="flex:1; background:#1a1a1a; border:1px solid #333; border-radius:6px; color:#e0e0e0; padding:8px 12px; font-size:13px; outline:none;">
+        <button onclick="doLogin()" style="padding:8px 16px; font-size:13px;">Login</button>
+      </div>
+      <div id="loginError" style="display:none; color:#ff6b6b; font-size:12px; margin-top:8px;"></div>
+    </div>
+
+    <div class="input-section">
+      <label>Instagram Links <span class="link-count" id="linkCount"></span></label>
+      <textarea
+        id="urlInput"
+        placeholder="Paste Instagram links here (one per line)&#10;&#10;https://www.instagram.com/reels/DUJK0pugLI5/&#10;https://www.instagram.com/p/ABC123/"
+      ></textarea>
+      <div class="btn-row">
+        <button id="analyzeBtn" onclick="analyzeLinks()">Analyze</button>
+      </div>
+    </div>
+
+    <div class="progress" id="progress">
+      <div class="spinner"></div>
+      <div class="progress-text" id="progressText">Downloading and analyzing content...</div>
+    </div>
+
+    <div class="results-container" id="results"></div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const linkCount = document.getElementById('linkCount');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const progress = document.getElementById('progress');
+    const progressText = document.getElementById('progressText');
+    const resultsContainer = document.getElementById('results');
+
+    urlInput.addEventListener('input', () => {
+      const urls = getUrls();
+      linkCount.textContent = urls.length ? `(${urls.length} link${urls.length > 1 ? 's' : ''})` : '';
+    });
+
+    function getUrls() {
+      return urlInput.value
+        .split('\n')
+        .map(u => u.trim())
+        .filter(u => u && u.includes('instagram.com'));
+    }
+
+    async function analyzeLinks() {
+      const urls = getUrls();
+      if (!urls.length) return;
+
+      analyzeBtn.disabled = true;
+      progress.classList.add('active');
+      progressText.textContent = `Analyzing ${urls.length} link${urls.length > 1 ? 's' : ''}... This may take a minute.`;
+      resultsContainer.innerHTML = '';
+
+      try {
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ urls }),
+        });
+
+        if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
+        const data = await response.json();
+        renderResults(data.results);
+      } catch (err) {
+        resultsContainer.innerHTML = `<div class="result-card"><div class="result-error">Error: ${err.message}</div></div>`;
+      } finally {
+        analyzeBtn.disabled = false;
+        progress.classList.remove('active');
+      }
+    }
+
+    function renderResults(results) {
+      resultsContainer.innerHTML = results.map((r, idx) => {
+        if (r.error) {
+          return `
+            <div class="result-card">
+              <div class="result-header">
+                <a class="result-url" href="${r.url}" target="_blank">${r.url}</a>
+              </div>
+              <div class="result-error">${r.error}</div>
+            </div>`;
+        }
+
+        const items = r.labeled_content || [];
+        const itemsHtml = items.length
+          ? items.map(item => `
+              <div class="content-item">
+                <span class="item-badge">${escHtml(item.type)}</span>
+                <div class="item-info">
+                  <div class="item-name">
+                    ${escHtml(item.name)}
+                    <span class="confidence-dot confidence-${item.confidence}" title="${item.confidence} confidence"></span>
+                  </div>
+                  <div class="item-details">${escHtml(item.details)}</div>
+                </div>
+              </div>`).join('')
+          : '<div class="empty-state">No content items found</div>';
+
+        return `
+          <div class="result-card">
+            <div class="result-header">
+              <a class="result-url" href="${r.url}" target="_blank">${r.url}</a>
+              <span class="item-count">${items.length} item${items.length !== 1 ? 's' : ''} found</span>
+            </div>
+            <div class="result-body">
+              ${(r.warnings && r.warnings.length) ? `<div class="warnings">${r.warnings.map(w => `<div class="warning-item">${escHtml(w)}</div>`).join('')}</div>` : ''}
+              <div class="content-items">${itemsHtml}</div>
+              <button class="copy-all-btn" onclick="copyItems(${idx})">Copy All Items</button>
+              <div class="sources-toggle">
+                <button class="toggle-btn" onclick="toggleSources(this)">Show raw sources</button>
+                <div class="sources-content">
+                  <div class="source-block">
+                    <div class="source-label">Caption</div>
+                    <div class="source-text">${escHtml(r.caption || '(none)')}</div>
+                  </div>
+                  <div class="source-block">
+                    <div class="source-label">Audio Transcription</div>
+                    <div class="source-text">${escHtml(r.transcription || '(none)')}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Store results for copying
+      window._results = results;
+    }
+
+    function toggleSources(btn) {
+      const content = btn.nextElementSibling;
+      const isOpen = content.classList.toggle('open');
+      btn.textContent = isOpen ? 'Hide raw sources' : 'Show raw sources';
+    }
+
+    function copyItems(resultIdx) {
+      const r = window._results[resultIdx];
+      if (!r || !r.labeled_content) return;
+
+      const text = r.labeled_content.map(item =>
+        `[${item.type}] ${item.name}${item.details ? ' — ' + item.details : ''}`
+      ).join('\n');
+
+      navigator.clipboard.writeText(text).then(() => {
+        const btns = document.querySelectorAll('.copy-all-btn');
+        if (btns[resultIdx]) {
+          btns[resultIdx].textContent = 'Copied!';
+          setTimeout(() => { btns[resultIdx].textContent = 'Copy All Items'; }, 2000);
+        }
+      });
+    }
+
+    function escHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Login functionality
+    async function checkLoginStatus() {
+      try {
+        const res = await fetch('/api/login-status');
+        const data = await res.json();
+        const banner = document.getElementById('loginBanner');
+        banner.style.display = 'block';
+        if (data.logged_in) {
+          document.getElementById('loginStatus').style.display = 'none';
+          document.getElementById('loginForm').style.display = 'none';
+          document.getElementById('loginLoggedIn').style.display = 'block';
+          document.getElementById('loginLoggedIn').textContent = `Logged in as ${data.username}`;
+        }
+      } catch (e) {}
+    }
+
+    async function doLogin() {
+      const user = document.getElementById('igUser').value.trim();
+      const pass = document.getElementById('igPass').value;
+      if (!user || !pass) return;
+
+      const errEl = document.getElementById('loginError');
+      errEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: user, password: pass }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('loginStatus').style.display = 'none';
+          document.getElementById('loginForm').style.display = 'none';
+          document.getElementById('loginLoggedIn').style.display = 'block';
+          document.getElementById('loginLoggedIn').textContent = `Logged in as ${user}`;
+        } else {
+          errEl.textContent = data.message;
+          errEl.style.display = 'block';
+        }
+      } catch (e) {
+        errEl.textContent = 'Login failed: ' + e.message;
+        errEl.style.display = 'block';
+      }
+    }
+
+    checkLoginStatus();
+  </script>
+</body>
+</html>
